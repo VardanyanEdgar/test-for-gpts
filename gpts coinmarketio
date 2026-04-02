@@ -1,0 +1,373 @@
+{
+"openapi": "3.1.0",
+"info": {
+"title": "CoinCap Focused Crypto API for Personal GPT",
+"version": "1.0.0",
+"description": "Read-only CoinCap Pro API schema for a personal GPT. Primary focus: BTC, ETH, XRP, CRV, XAU and EUR/USD cross-rate. Use this API as the only external market data source."
+},
+"servers": [
+{
+"url": "https://rest.coincap.io/v3",
+"description": "CoinCap API v3"
+}
+],
+"security": [
+{
+"bearerAuth": []
+}
+],
+"components": {
+"securitySchemes": {
+"bearerAuth": {
+"type": "http",
+"scheme": "bearer",
+"bearerFormat": "API Token",
+"description": "Set your CoinCap Pro API token in GPT Actions authentication. Do not hardcode it in the schema."
+}
+},
+"schemas": {
+"ErrorResponse": {
+"type": "object",
+"properties": {
+"error": {
+"type": "string"
+},
+"timestamp": {
+"type": "integer"
+}
+}
+},
+"PriceBySymbolResponse": {
+"type": "object",
+"properties": {
+"timestamp": {
+"type": "integer",
+"description": "Unix timestamp in milliseconds"
+},
+"data": {
+"type": "array",
+"description": "Array of USD prices in the same order as requested symbols",
+"items": {
+"oneOf": [
+{
+"type": "string",
+"description": "USD price as string"
+},
+{
+"type": "null",
+"description": "Symbol not found or unavailable"
+}
+]
+}
+}
+}
+},
+"Asset": {
+"type": "object",
+"properties": {
+"id": {
+"type": "string"
+},
+"rank": {
+"type": ["string", "null"]
+},
+"symbol": {
+"type": "string"
+},
+"name": {
+"type": "string"
+},
+"supply": {
+"type": "string"
+},
+"maxSupply": {
+"type": ["string", "null"]
+},
+"marketCapUsd": {
+"type": "string"
+},
+"volumeUsd24Hr": {
+"type": "string"
+},
+"priceUsd": {
+"type": "string"
+},
+"changePercent24Hr": {
+"type": ["string", "null"]
+},
+"vwap24Hr": {
+"type": ["string", "null"]
+},
+"explorer": {
+"type": ["string", "null"]
+}
+}
+},
+"AssetSingleResponse": {
+"type": "object",
+"properties": {
+"timestamp": {
+"type": "integer"
+},
+"data": {
+"$ref": "#/components/schemas/Asset"
+}
+}
+},
+"HistoryPoint": {
+"type": "object",
+"properties": {
+"priceUsd": {
+"type": "string"
+},
+"time": {
+"type": "integer"
+},
+"date": {
+"type": "string",
+"format": "date-time"
+}
+}
+},
+"AssetHistoryResponse": {
+"type": "object",
+"properties": {
+"timestamp": {
+"type": "integer"
+},
+"data": {
+"type": "array",
+"items": {
+"$ref": "#/components/schemas/HistoryPoint"
+}
+}
+}
+},
+"Rate": {
+"type": "object",
+"properties": {
+"id": {
+"type": "string"
+},
+"symbol": {
+"type": "string"
+},
+"currencySymbol": {
+"type": ["string", "null"]
+},
+"type": {
+"type": "string"
+},
+"rateUsd": {
+"type": "string",
+"description": "Value of one unit of the rate asset in USD"
+}
+}
+},
+"RateSingleResponse": {
+"type": "object",
+"properties": {
+"timestamp": {
+"type": "integer"
+},
+"data": {
+"$ref": "#/components/schemas/Rate"
+}
+}
+}
+}
+},
+"paths": {
+"/price/bysymbol/{symbol}": {
+"get": {
+"operationId": "getFocusedPricesBySymbol",
+"summary": "Get USD prices by symbol",
+"description": "Primary price endpoint. Prefer using only supported watchlist symbols: BTC, ETH, XRP, CRV, XAU. You may request one symbol or a comma-separated list such as BTC,ETH,XRP,CRV,XAU.",
+"parameters": [
+{
+"name": "symbol",
+"in": "path",
+"required": true,
+"description": "Supported preferred symbols: BTC, ETH, XRP, CRV, XAU. Example: BTC or BTC,ETH,XRP,CRV,XAU",
+"schema": {
+"type": "string"
+}
+}
+],
+"responses": {
+"200": {
+"description": "USD prices in the same order as requested symbols",
+"content": {
+"application/json": {
+"schema": {
+"$ref": "#/components/schemas/PriceBySymbolResponse"
+}
+}
+}
+},
+"400": {
+"description": "Invalid request",
+"content": {
+"application/json": {
+"schema": {
+"$ref": "#/components/schemas/ErrorResponse"
+}
+}
+}
+}
+}
+}
+},
+"/assets/{slug}": {
+"get": {
+"operationId": "getFocusedAssetBySlug",
+"summary": "Get a single tracked asset by slug",
+"description": "Prefer these slugs for the personal GPT: bitcoin, ethereum, xrp, curve-dao-token. If XAU is available in CoinCap as a rate rather than a normal crypto asset, prefer /rates/{slug} for XAU-related conversions.",
+"parameters": [
+{
+"name": "slug",
+"in": "path",
+"required": true,
+"description": "Preferred values: bitcoin, ethereum, xrp, curve-dao-token",
+"schema": {
+"type": "string",
+"enum": ["bitcoin", "ethereum", "xrp", "curve-dao-token"]
+}
+}
+],
+"responses": {
+"200": {
+"description": "Asset details",
+"content": {
+"application/json": {
+"schema": {
+"$ref": "#/components/schemas/AssetSingleResponse"
+}
+}
+}
+},
+"404": {
+"description": "Asset not found",
+"content": {
+"application/json": {
+"schema": {
+"$ref": "#/components/schemas/ErrorResponse"
+}
+}
+}
+}
+}
+}
+},
+"/assets/{slug}/history": {
+"get": {
+"operationId": "getFocusedAssetHistory",
+"summary": "Get historical price series for a tracked asset",
+"description": "Historical data for focused crypto assets only. Prefer bitcoin, ethereum, xrp, curve-dao-token.",
+"parameters": [
+{
+"name": "slug",
+"in": "path",
+"required": true,
+"description": "Preferred values: bitcoin, ethereum, xrp, curve-dao-token",
+"schema": {
+"type": "string",
+"enum": ["bitcoin", "ethereum", "xrp", "curve-dao-token"]
+}
+},
+{
+"name": "interval",
+"in": "query",
+"required": true,
+"description": "Supported intervals",
+"schema": {
+"type": "string",
+"enum": ["m1", "m5", "m15", "m30", "h1", "h2", "h6", "h12", "d1"]
+}
+},
+{
+"name": "start",
+"in": "query",
+"required": false,
+"description": "Start UNIX timestamp in milliseconds",
+"schema": {
+"type": "integer"
+}
+},
+{
+"name": "end",
+"in": "query",
+"required": false,
+"description": "End UNIX timestamp in milliseconds",
+"schema": {
+"type": "integer"
+}
+}
+],
+"responses": {
+"200": {
+"description": "Historical data",
+"content": {
+"application/json": {
+"schema": {
+"$ref": "#/components/schemas/AssetHistoryResponse"
+}
+}
+}
+},
+"404": {
+"description": "Asset not found",
+"content": {
+"application/json": {
+"schema": {
+"$ref": "#/components/schemas/ErrorResponse"
+}
+}
+}
+}
+}
+}
+},
+"/rates/{slug}": {
+"get": {
+"operationId": "getFocusedRateBySlug",
+"summary": "Get conversion rate by slug",
+"description": "Use for EUR, USD and XAU-related conversion lookups when available. For EUR/USD cross-rate, call this endpoint for eur and usd, then calculate EUR/USD = rateUsd(EUR) / rateUsd(USD). Since CoinCap standardizes values in USD, USD is typically the base reference.",
+"parameters": [
+{
+"name": "slug",
+"in": "path",
+"required": true,
+"description": "Preferred values for this GPT: eur, usd, xau",
+"schema": {
+"type": "string",
+"enum": ["eur", "usd", "xau"]
+}
+}
+],
+"responses": {
+"200": {
+"description": "Conversion rate details",
+"content": {
+"application/json": {
+"schema": {
+"$ref": "#/components/schemas/RateSingleResponse"
+}
+}
+}
+},
+"404": {
+"description": "Rate not found",
+"content": {
+"application/json": {
+"schema": {
+"$ref": "#/components/schemas/ErrorResponse"
+}
+}
+}
+}
+}
+}
+}
+}
+}
